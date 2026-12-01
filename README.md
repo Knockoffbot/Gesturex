@@ -1,78 +1,144 @@
-# GestureX
+<h1 align="center">GestureX</h1>
 
-Real-time American Sign Language recognition in the browser. A trained neural network reads fingerspelled letters from your webcam and builds them into words and sentences, which it can read aloud. The app also:
-- recognises ASL digits and runs a calculator from them
-- matches motion words
-- detects emotion from your face (and optionally from hand gestures)
-- captures motion and exports it
-- includes Learn and Quiz sections
+<p align="center">
+  A browser-based American Sign Language learning and fingerspelling demo.
+  Recognize hand signs, build words, and explore interactive learning tools.
+</p>
 
-## Run it
+<p align="center">
+  <img src="https://img.shields.io/github/license/Knockoffbot/asl-studio-final?style=for-the-badge" alt="MIT License">
+  <img src="https://img.shields.io/github/stars/Knockoffbot/asl-studio-final?style=for-the-badge" alt="GitHub stars">
+  <img src="https://img.shields.io/github/last-commit/Knockoffbot/asl-studio-final?style=for-the-badge" alt="Last commit">
+  <img src="https://img.shields.io/github/repo-size/Knockoffbot/asl-studio-final?style=for-the-badge" alt="Repository size">
+</p>
 
-1. Install Python 3.
-2. Double-click **start.bat** on Windows, or run `./start.sh` on Mac or Linux.
-3. Open **http://localhost:8000** and select **Start camera**.
+<p align="center">
+  <img src="https://img.shields.io/badge/Interface-Browser-blue?style=flat-square" alt="Browser app">
+  <img src="https://img.shields.io/badge/Recognition-MediaPipe-4285F4?style=flat-square" alt="MediaPipe">
+  <img src="https://img.shields.io/badge/Models-Python%20%2B%20JavaScript-3776AB?style=flat-square" alt="Python and JavaScript">
+</p>
 
-Hand tracking runs fully offline from the `vendor/` and `models/` folders. Emotion detection downloads MediaPipe's face model the first time, so it needs internet. You can also place `face_landmarker.task` in `models/` to run it offline.
+---
 
-## How it works
+> **A learning prototype, not a complete sign-language translator.** ASL uses grammar, facial expression, and context that this project does not fully capture. Predictions can be wrong and should not be used as a substitute for communication with a fluent signer or qualified interpreter.
 
+## What it can do
+
+- **Fingerspelling:** recognize 24 static letter handshapes from a webcam and combine them into text.
+- **Personalized signs:** record examples in **Teach a sign** to help adapt predictions.
+- **Numbers and calculator:** recognize ASL digit handshapes and use recorded gestures for arithmetic.
+- **Motion words:** classify recorded sign motion when enough examples are available; otherwise compare against templates.
+- **Learn and Quiz:** practice signs with the built-in learning and quiz sections.
+- **Speech and expression:** read text aloud and optionally adjust speech based on facial-expression estimates.
+- **Model tools:** inspect model metrics, verify browser inference, and export motion captures.
+
+## Quick start
+
+### Requirements
+
+- Python 3
+- A modern browser with webcam support
+- Webcam permission for live recognition
+
+### Windows
+
+1. Download or clone this repository.
+2. Double-click `start.bat`.
+3. Open [http://localhost:8000](http://localhost:8000) if it does not open automatically.
+4. Select **Start camera** and allow camera access.
+
+### macOS and Linux
+
+```bash
+git clone https://github.com/Knockoffbot/asl-studio-final.git
+cd asl-studio-final
+python3 -m http.server 8000
 ```
-webcam → MediaPipe Hand Landmarker (21 3-D points per hand)
-       → hand vector: wrist-relative, pixel-aspect, scaled to 1 (63 numbers)
-       → neural network 63 → 128 → 64 → 24 (ReLU, softmax)   [models/letters_model.json]
-       → smoothing across frames → hold-to-confirm → text → speech
+
+Then open [http://localhost:8000](http://localhost:8000) and select **Start camera**.
+
+Hand tracking uses the bundled MediaPipe files in `vendor/` and `models/`. The emotion feature downloads a MediaPipe face model the first time it is used. To use that feature offline, place `face_landmarker.task` in `models/`.
+
+## How recognition works
+
+```text
+Webcam
+  └─ MediaPipe Hand Landmarker → 21 hand landmarks
+       └─ normalized hand features → neural network → smoothed predictions
+            └─ hold to confirm → text → optional speech
 ```
 
-- **Letters:** a multilayer perceptron trained in Python with scikit-learn. Its weights are exported to JSON, and the page runs the network in plain JavaScript, so no TensorFlow is needed. Training adds augmented copies of every sample (rotation, left-hand mirror, perspective stretch and landmark noise), so the model copes with different hand angles and with left-handed signers.
-- **Personalisation:** letters you record in "Teach a sign" are blended into the network's prediction, and close matches get more weight.
-- **Numbers:** ASL digit handshapes 0–10 are read with geometry rules. You can record signs named PLUS, MINUS, TIMES, DIVIDE, EQUALS and CLEAR to drive the calculator by gesture.
-- **Motion words:** each sign becomes an 8-frame trajectory of 1040 numbers. With enough data, a word network is trained. Otherwise signs are matched against nearest-neighbour templates.
-- **Emotion:** facial blendshapes are mapped by rules to happy, sad, angry, surprised or neutral. The detected emotion changes the speech pitch and rate.
+The letter classifier is trained in Python with scikit-learn. Its weights are exported to JSON and evaluated in plain JavaScript in the browser; TensorFlow is not required to run the app. Training augments samples with hand-angle changes, mirroring, perspective variation, and landmark noise.
 
-## Measured accuracy
+The letter network has 63 input features and layers of 128, 64, and 24 units. ASL digits are estimated with geometry rules. Motion signs are represented as short landmark trajectories and can be classified with a trained word model or nearest-neighbor templates.
 
-These figures come from `python train_models.py` and are listed in `models/report.json`.
+## Model results
 
-| Letters (24 static letters) | Previous app (k-NN) | Trained network |
-|---|---|---|
-| Held-out test set | 99.2% | **99.6%** |
-| Held-out set, rotated ±25°, mirrored, noisy | 78.8% | **99.6%** |
-| 5-fold cross-validation, perturbed | – | **98.0% ± 1.2%** |
+The bundled figures are reported by `python/train_models.py` and summarized in `models/report.json`.
 
-The JavaScript copy of the network gives the same outputs as Python on all 1,920 test inputs (the largest difference is 9e-16).
+| Evaluation | Previous k-NN model | Current network |
+|---|---:|---:|
+| Held-out letter test set | 99.2% | **99.6%** |
+| Held-out set with rotation, mirroring, and noise | 78.8% | **99.6%** |
+| 5-fold perturbed cross-validation | — | **98.0% ± 1.2%** |
 
-**Limits of these numbers:**
-- **Signers:** the Kaggle letter dataset comes from very few signers against one background. Expect lower accuracy for a new person in a different room. To improve it, record about 40 samples of the letters it gets wrong, or retrain with your own data (see below).
-- **Words:** the bundled word file has one video per word for 20 words, so word accuracy can't be measured. Building the word dataset from the full WLASL download fixes this.
-- **Digits:** the digit rules read 223 of 240 (93%) digit-shaped letter samples as the right digit (B=4, D=1, F=9, O=0, V=2, W=6).
+The browser implementation matches Python on all 1,920 parity-check inputs (maximum probability difference: `9e-16`).
 
-## Retrain with more data
+**Important limitations:** the letter dataset has few signers and a limited range of backgrounds, so real-world accuracy may be lower. The bundled word dataset has only one video per word, which is not enough to report reliable word-recognition accuracy. The digit rules recognized 223 of 240 digit-shaped letter samples (93%); this is a small evaluation set, not a general accuracy guarantee.
+
+## Train or update the models
+
+Install the Python dependencies:
+
+```bash
+python -m pip install -r python/requirements.txt
+```
+
+Download and prepare training data, then train:
 
 ```bash
 cd python
-pip install -r requirements.txt
-python kaggle_to_asl_json.py --per-letter 300        # downloads Kaggle ASL Alphabet → ../data/asl-kaggle.json
-python process_wlasl_words.py --words 30             # downloads WLASL → ../data/asl-words-dataset.json
-python train_models.py                               # trains, evaluates, writes ../models/*.json
-# add your own recordings (Export button in the app):
+python kaggle_to_asl_json.py --per-letter 300
+python process_wlasl_words.py --words 30
+python train_models.py
+```
+
+The scripts write prepared data under `data/` and model files under `models/`. To include signs exported from the app:
+
+```bash
 python train_models.py --letters ../data/asl-kaggle.json asl-my-signs.json
 ```
 
-Reload the page after training to use the new models. The **Model** tab shows the new metrics, and **Run check** verifies the browser's copy of the network.
+Reload the app after training. The **Model** tab displays the updated metrics and can check the browser's network against Python.
 
-To run the automated end-to-end test: `pip install playwright && playwright install chromium && python tests/test_app.py`
+## Run the browser test
 
-## What changed from the previous version
+Install Playwright and its Chromium browser, then run the end-to-end checks from the repository root:
 
-- **Trained network:** a neural network with augmentation replaces raw nearest-neighbour matching (78.8% → 99.6% on the hard test set). Predictions are smoothed across frames, and the top 3 are shown live.
-- **ASL digit handshapes:** 6–9 use thumb-touch shapes, replacing the old count of raised fingers.
-- **Calculator:** negative numbers now work (3−5 = −2, then −2+3 = 1). Divide by zero shows a message and no longer corrupts the input. Malformed input is rejected.
-- **Offline hand tracking:** MediaPipe and the hand model are bundled locally, with a CDN fallback. If the GPU isn't available, the app falls back to the CPU.
-- **Python scripts:**
-  - dataset paths are found automatically, and kagglehub downloads the data
-  - `process_wlasl_words.py` picks the words with the most usable videos, uses each clip's start and end frames, tracks hands in VIDEO mode like the browser does, and trims still frames the same way the app does
-  - `kaggle_to_asl_json.py` upscales the 200 px photos so more hands are detected
-- **Shared features:** the feature code in Python and JavaScript is shared and checked to match. Rounding in the motion resampling now matches between the two.
-- **Smaller fixes:** recording sampling no longer shares the main loop's counter. Word suggestions include the dataset's words. Motion-capture export holds 600 frames. Learned motion letters J and Z are added to the spelled word.
-- **New pages:** a Model tab shows the pipeline, metrics, confusion matrix and limits, and a warning appears when the page is opened as a file instead of through the server.
+```bash
+python -m pip install -r python/requirements.txt playwright
+python -m playwright install chromium
+python tests/test_app.py
+```
+
+The test checks Python/JavaScript model parity, digit rules, calculator behavior, camera startup, and a narrow mobile viewport.
+
+## Project layout
+
+| Path | Purpose |
+|---|---|
+| `index.html` | Browser app and interface |
+| `models/` | Trained models, hand-tracking model, and evaluation report |
+| `data/` | Bundled letter and motion-word samples |
+| `python/` | Feature processing, dataset preparation, and model training |
+| `tests/` | Browser end-to-end checks |
+| `vendor/` | Bundled MediaPipe browser runtime |
+| `start.bat`, `start.sh` | Local development server launchers |
+
+## Data and camera
+
+The app asks for camera access when you start recognition. Hand tracking runs in the browser with the bundled model and runtime. The face model is downloaded only when the emotion feature needs it, unless you provide a local copy as described above. Sign recordings and exports are intended for learning and model personalization; review your browser storage and exported files if you use personal data.
+
+## License
+
+Original project materials are licensed under the [MIT License](LICENSE). Bundled third-party software, models, and datasets may have separate terms; those terms take precedence for the applicable materials.
