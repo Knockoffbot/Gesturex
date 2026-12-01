@@ -7,7 +7,6 @@
 
 <p align="center">
   <img src="https://img.shields.io/github/license/Knockoffbot/Gesturex?style=for-the-badge" alt="MIT License">
-  <img src="https://img.shields.io/github/repo-size/Knockoffbot/Gesturex?style=for-the-badge" alt="Repository size">
 </p>
 
 <p align="center">
