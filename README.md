@@ -1,4 +1,4 @@
-# ASL Studio
+# GestureX
 
 Real-time American Sign Language recognition in the browser. A trained neural network reads fingerspelled letters from your webcam and builds them into words and sentences, which it can read aloud. The app also:
 - recognises ASL digits and runs a calculator from them
