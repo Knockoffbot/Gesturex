@@ -6,10 +6,8 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/license/Knockoffbot/asl-studio-final?style=for-the-badge" alt="MIT License">
-  <img src="https://img.shields.io/github/stars/Knockoffbot/asl-studio-final?style=for-the-badge" alt="GitHub stars">
-  <img src="https://img.shields.io/github/last-commit/Knockoffbot/asl-studio-final?style=for-the-badge" alt="Last commit">
-  <img src="https://img.shields.io/github/repo-size/Knockoffbot/asl-studio-final?style=for-the-badge" alt="Repository size">
+  <img src="https://img.shields.io/github/license/Knockoffbot/Gesturex?style=for-the-badge" alt="MIT License">
+  <img src="https://img.shields.io/github/repo-size/Knockoffbot/Gesturex?style=for-the-badge" alt="Repository size">
 </p>
 
 <p align="center">
