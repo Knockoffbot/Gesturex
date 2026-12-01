@@ -1,0 +1,97 @@
+{
+ "letters": {
+  "samples": 960,
+  "classes": [
+   "A",
+   "B",
+   "C",
+   "D",
+   "E",
+   "F",
+   "G",
+   "H",
+   "I",
+   "K",
+   "L",
+   "M",
+   "N",
+   "O",
+   "P",
+   "Q",
+   "R",
+   "S",
+   "T",
+   "U",
+   "V",
+   "W",
+   "X",
+   "Y"
+  ],
+  "holdout_clean": {
+   "old_knn": 0.9916666666666667,
+   "mlp": 0.9958333333333333
+  },
+  "holdout_perturbed": {
+   "old_knn": 0.7875,
+   "mlp": 0.9958333333333333
+  },
+  "cv5_perturbed_mlp": {
+   "mean": 0.9802083333333332,
+   "std": 0.012058163440406463
+  },
+  "per_class_perturbed": {
+   "A": 1.0,
+   "B": 1.0,
+   "C": 1.0,
+   "D": 1.0,
+   "E": 1.0,
+   "F": 1.0,
+   "G": 1.0,
+   "H": 1.0,
+   "I": 1.0,
+   "K": 1.0,
+   "L": 1.0,
+   "M": 1.0,
+   "N": 1.0,
+   "O": 1.0,
+   "P": 1.0,
+   "Q": 1.0,
+   "R": 0.9,
+   "S": 1.0,
+   "T": 1.0,
+   "U": 1.0,
+   "V": 1.0,
+   "W": 1.0,
+   "X": 1.0,
+   "Y": 1.0
+  },
+  "export_check_agreement": 1.0
+ },
+ "words": {
+  "samples": 20,
+  "per_class": {
+   "ALL": 1,
+   "BEFORE": 1,
+   "BLACK": 1,
+   "BOOK": 1,
+   "CANDY": 1,
+   "CHAIR": 1,
+   "CLOTHES": 1,
+   "COMPUTER": 1,
+   "COUSIN": 1,
+   "DEAF": 1,
+   "DRINK": 1,
+   "FINE": 1,
+   "GO": 1,
+   "HELP": 1,
+   "NO": 1,
+   "THIN": 1,
+   "WALK": 1,
+   "WHO": 1,
+   "YEAR": 1,
+   "YES": 1
+  },
+  "cv_accuracy": null,
+  "warning": "Fewer than 3 examples per word: a model cannot be trained or tested. Using nearest-neighbour templates. Run process_wlasl_words.py with more words/videos, or record your own."
+ }
+}

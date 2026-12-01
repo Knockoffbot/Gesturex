@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASL Studio</title>
+<style>
+:root{--bg:#f2f4f7;--panel:#fff;--ink:#14202b;--mute:#566371;--line:#c9d1da;--accent:#2456d6;--accent-ink:#fff;--ok:#16863a;--bad:#c62828;--fs:1.5rem}
+:root[data-contrast="high"]{--bg:#000;--panel:#000;--ink:#fff;--mute:#e6e6e6;--line:#fff;--accent:#ffd400;--accent-ink:#000;--ok:#4cff7a;--bad:#ff6b6b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS","Segoe UI",system-ui,sans-serif}
+header{padding:1rem 1.25rem;border-bottom:2px solid var(--line);display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center}
+h1{margin:0;font-size:1.3rem}
+nav{display:flex;gap:.5rem;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1rem;padding:1rem 1.25rem;max-width:1200px;margin:auto}
+main.one{grid-template-columns:1fr}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+section{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:1rem}
+h2{margin:0 0 .6rem;font-size:1.05rem}
+h3{font-size:1rem;margin:1rem 0 .4rem}
+.side{display:grid;gap:1rem;align-content:start}
+.stage{position:relative;aspect-ratio:4/3;background:#0d141b;border-radius:8px;overflow:hidden}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.live{position:absolute;left:.6rem;bottom:.6rem;right:.6rem;display:flex;align-items:center;gap:.7rem;background:rgba(0,0,0,.75);color:#fff;border-radius:8px;padding:.5rem .8rem}
+.live b{font-size:2rem;min-width:2.2ch;text-align:center}
+.bar{flex:1;height:.6rem;background:#444;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#ffd400;transition:width .1s}
+.emo{position:absolute;top:.6rem;left:.6rem;background:rgba(0,0,0,.75);color:#fff;border-radius:8px;padding:.3rem .7rem}
+.fps{position:absolute;top:.6rem;right:.6rem;background:rgba(0,0,0,.75);color:#fff;border-radius:8px;padding:.3rem .6rem;font-size:.8rem}
+.banner{position:absolute;top:2.8rem;right:.6rem;left:.6rem;background:#ffd400;color:#000;border-radius:8px;padding:.3rem .7rem;font-weight:700}
+.top3{display:grid;gap:.25rem;margin-top:.6rem;font-size:.9rem}
+.top3 div{display:grid;grid-template-columns:5.5rem 1fr 3rem;gap:.5rem;align-items:center}
+.top3 .bar{background:var(--line)}.top3 .bar i{background:var(--accent)}
+button,select,input{font:inherit;color:var(--ink)}
+button{background:var(--panel);border:2px solid var(--ink);border-radius:8px;padding:.5rem .9rem;cursor:pointer;transition:transform .1s}
+button:active{transform:scale(.96)}
+button.primary,button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:not-allowed}
+input[type=text],input[type=search]{width:100%;padding:.5rem;border:2px solid var(--line);border-radius:8px;background:transparent}
+:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.7rem}
+#out{min-height:8rem;border:2px dashed var(--line);border-radius:8px;padding:.8rem;font-size:var(--fs);line-height:1.35;overflow-wrap:anywhere}
+#out:empty::before{content:"Signs you hold steady will appear here.";color:var(--mute);font-size:1rem}
+#out u{color:var(--accent);text-decoration-thickness:3px}
+#status,.note{color:var(--mute);font-size:.9rem;margin:.6rem 0 0}
+.warn{background:#fff3c4;color:#4a3b00;border:2px solid #e0b400;border-radius:8px;padding:.6rem .8rem;margin:1rem 1.25rem 0}
+label{display:grid;gap:.2rem;margin-bottom:.7rem}
+label.chk{display:flex;gap:.5rem;align-items:center}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-top:.6rem}
+.keys button{font-size:1.3rem;padding:.6rem 0}
+#disp{font:700 1.8rem/1.2 ui-monospace,Consolas,monospace;text-align:right;border:2px solid var(--line);border-radius:8px;padding:.5rem .8rem;min-height:3rem;overflow-wrap:anywhere}
+#calcmsg{color:var(--bad);min-height:1.4rem;margin:.3rem 0 0;font-size:.9rem}
+.lib{list-style:none;padding:0;margin:.7rem 0 0;display:flex;flex-wrap:wrap;gap:.4rem}
+.lib li{border:2px solid var(--line);border-radius:99px;padding:.1rem .2rem .1rem .7rem;display:flex;gap:.3rem;align-items:center}
+.lib button{border:0;padding:0 .5rem;background:transparent}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+td,th{border-bottom:1px solid var(--line);padding:.35rem .5rem;text-align:left}
+th{color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.8rem}
+.stats div{border:2px solid var(--line);border-radius:10px;padding:.7rem}
+.stats b{display:block;font-size:1.7rem}
+.conf img{max-width:100%;border:2px solid var(--line);border-radius:8px;background:#fff}
+/* Learn */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.8rem;margin-top:.8rem}
+.card{border:2px solid var(--line);border-radius:12px;padding:.8rem;display:grid;gap:.4rem;align-content:start;animation:pop .35s both}
+.card.got{border-color:var(--ok)}
+.card h3{margin:0;font-size:1.05rem}.card p{margin:0;font-size:.9rem;color:var(--mute)}
+.card small{color:var(--accent);font-weight:700}
+.card .row{margin:0}.card button{padding:.25rem .6rem;font-size:.85rem}
+.sign{display:grid;place-items:center;height:5.5rem;font-size:3rem;background:var(--bg);border-radius:10px;overflow:hidden}
+.sign.big{height:9rem;font-size:5rem}
+.sign span{display:inline-block;transform-origin:50% 90%}
+.m-none{font-weight:700;color:var(--accent);animation:pulse 2s infinite}
+.m-wave{animation:wave .8s infinite alternate ease-in-out}
+.m-out{animation:out 1.3s infinite}
+.m-tap{animation:tap .5s infinite alternate}
+.m-circle{animation:circ 1.8s linear infinite}
+.m-shake{animation:shake .5s infinite alternate}
+.m-nod{animation:nod .9s infinite}
+.m-up{animation:up .9s infinite alternate}
+@keyframes wave{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
+@keyframes out{50%{transform:translate(22px,14px)}}
+@keyframes tap{to{transform:translateY(12px)}}
+@keyframes circ{from{transform:rotate(0) translate(14px) rotate(0)}to{transform:rotate(360deg) translate(14px) rotate(-360deg)}}
+@keyframes shake{from{transform:translateX(-16px)}to{transform:translateX(16px)}}
+@keyframes nod{50%{transform:rotate(28deg)}}
+@keyframes up{to{transform:translateY(-14px)}}
+@keyframes pulse{50%{transform:scale(1.15)}}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.96)}}
+/* Quiz */
+.q{animation:pop .4s both;display:grid;gap:.8rem}
+.q .ask{font-size:1.2rem;font-weight:700;text-align:center;margin:0}
+.q .big2{font-size:3.5rem;text-align:center;font-weight:700;color:var(--accent)}
+.q .desc{font-size:1.2rem;text-align:center;border:2px dashed var(--line);border-radius:10px;padding:1rem}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.6rem}
+.opts button{padding:.8rem;font-size:1rem}
+.opts .ok{background:var(--ok);border-color:var(--ok);color:#fff;animation:pulse .5s}
+.opts .no{background:var(--bad);border-color:var(--bad);color:#fff;animation:shk .4s}
+@keyframes shk{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.res{text-align:center;display:grid;gap:.6rem;animation:pop .5s both}
+.res .em{font-size:5rem;animation:bounce 1s infinite}
+@keyframes bounce{50%{transform:translateY(-14px)}}
+.fb{text-align:center;font-weight:700;min-height:1.5rem}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ASL Studio <span class="note">translate · learn · quiz · model</span></h1>
+  <nav aria-label="Sections">
+    <button data-tab="tr" aria-pressed="true">Translate</button>
+    <button data-tab="ln" aria-pressed="false">Learn</button>
+    <button data-tab="qz" aria-pressed="false">Quiz</button>
+    <button data-tab="md" aria-pressed="false">Model</button>
+    <button id="contrast" aria-pressed="false">High contrast: off</button>
+  </nav>
+</header>
+<p class="warn" id="filewarn" hidden>This page was opened as a file, so the trained models can't load. Run <b>start.bat</b> (Windows) or <b>start.sh</b> (Mac/Linux) and open <b>http://localhost:8000</b>.</p>
+
+<main id="tr">
+  <div class="side">
+    <section aria-label="Camera">
+      <h2>Camera</h2>
+      <div class="stage">
+        <video id="video" playsinline muted></video><canvas id="overlay"></canvas>
+        <div class="emo" id="emo">Emotion: –</div><div class="fps" id="fps"></div><div class="banner" id="banner" hidden></div>
+        <div class="live"><b id="cur">–</b><div class="bar"><i id="holdbar"></i></div><span id="conf">0%</span></div>
+      </div>
+      <div class="top3" id="top3" aria-label="Top predictions"></div>
+      <div class="row" role="group" aria-label="Mode">
+        <button data-mode="letters" aria-pressed="true">Letters</button>
+        <button data-mode="words" aria-pressed="false">Words (hand shape)</button>
+        <button data-mode="motion" aria-pressed="false">Motion words</button>
+        <button data-mode="numbers" aria-pressed="false">Numbers + calculator</button>
+      </div>
+      <p class="note" id="modehelp"></p>
+      <div class="row"><button id="start" class="primary">Start camera</button><button id="stop" disabled>Stop camera</button><button id="mocap">Export motion capture</button></div>
+      <p id="status" role="status">Loading models…</p>
+      <p class="note" id="elog">Emotion log: nothing captured yet.</p>
+    </section>
+    <section aria-label="Teach signs">
+      <h2>Teach a sign</h2>
+      <input type="text" id="label" maxlength="20" aria-label="Sign name" placeholder="Letter, word, digit, or PLUS / MINUS / TIMES / DIVIDE / EQUALS / CLEAR">
+      <div class="row"><button id="rec">Record hand shape</button><button id="mrec">Record motion (2 s)</button><button id="export">Export</button><button id="import">Import</button><input type="file" id="file" accept="application/json" hidden></div>
+      <ul class="lib" id="lib"></ul>
+      <p class="note">Your recordings personalise the built-in model: a recorded letter is blended with the network's prediction, and recorded words, motions and calculator operators are matched directly. Export them and pass the file to <code>train_models.py</code> to retrain the network with your own hand.</p>
+    </section>
+  </div>
+  <div class="side">
+    <section aria-label="Translation">
+      <h2>Translated text</h2>
+      <div id="out" aria-live="polite" tabindex="0"></div>
+      <div class="row" id="sugg" aria-label="Word and phrase suggestions"></div>
+      <div class="row">
+        <button id="speak" class="primary">Speak</button><button id="stopSpeech">Stop</button>
+        <button id="space">Space</button><button id="dot">End sentence</button><button id="back">Delete</button><button id="clear">Clear</button>
+      </div>
+      <p class="note">Spoken tone follows your detected emotion. Output is a best guess; check it before relying on it.</p>
+    </section>
+    <section aria-label="Calculator" id="calcPanel" hidden>
+      <h2>Calculator</h2>
+      <div id="disp" aria-live="polite">0</div>
+      <p id="calcmsg" role="alert"></p>
+      <div class="keys" id="keys"></div>
+      <div class="row"><button id="speakCalc">Speak result</button></div>
+      <p class="note">Sign digits 0–10 with one hand (ASL number handshapes). Drop your hand between repeated digits (1, 1). For operators, record signs named PLUS, MINUS, TIMES, DIVIDE, EQUALS, CLEAR, or use the keys.</p>
+    </section>
+    <section aria-label="Settings">
+      <h2>Settings</h2>
+      <label>Text size <input id="fs" type="range" min="1" max="3.5" step=".1" value="1.5"></label>
+      <label>Speech speed <input id="rate" type="range" min=".5" max="2" step=".1" value="1"></label>
+      <label>Voice <select id="voice"></select></label>
+      <label>Hold time before a sign is added <input id="hold" type="range" min="8" max="45" value="15"></label>
+      <label>Minimum confidence <input id="minc" type="range" min=".3" max=".99" step=".01" value=".7"></label>
+      <label class="chk"><input type="checkbox" id="handemo"> Also read emotion from hand gestures (👍 happy, 👎 sad, fist angry, open palm surprised)</label>
+    </section>
+  </div>
+</main>
+
+<main id="ln" class="one" hidden>
+  <section aria-label="Learn ASL">
+    <h2>Sign of the day</h2>
+    <div class="card" id="sod" style="max-width:340px"></div>
+    <h2 style="margin-top:1.2rem">Dictionary <span class="note" id="prog"></span></h2>
+    <div class="bar" style="height:.6rem"><i id="pbar" style="background:var(--ok)"></i></div>
+    <input type="search" id="q" aria-label="Search signs" placeholder="Search signs…" style="margin-top:.7rem">
+    <div class="row" id="chips" role="group" aria-label="Category"></div>
+    <div class="grid" id="grid"></div>
+    <p class="note">Handshape descriptions are for your dominant hand. Emoji only suggest the shape and animate the movement; always check a trusted ASL source or teacher for exact form.</p>
+  </section>
+</main>
+
+<main id="qz" class="one" hidden>
+  <section aria-label="Quiz">
+    <h2>Quiz <span class="note" id="qstat"></span></h2>
+    <div class="bar" style="height:.6rem"><i id="qbar" style="background:var(--accent)"></i></div>
+    <div id="qbox" style="margin-top:1rem"></div>
+  </section>
+</main>
+
+<main id="md" class="one" hidden>
+  <section aria-label="Model report">
+    <h2>How the recognizer works and how accurate it is</h2>
+    <div class="stats" id="mstats"></div>
+    <h3>Pipeline</h3>
+    <p>Camera frame → MediaPipe hand landmarker (21 3-D points per hand) → normalised hand vector (63 numbers: wrist-relative, scale-free) → neural network (63 → 128 → 64 → 24, ReLU, softmax) → smoothing over frames → hold-to-confirm → text and speech. Motion words use an 8-frame resampled trajectory (1040 numbers). Emotion uses MediaPipe face blendshapes.</p>
+    <h3>Letters model evaluation</h3>
+    <div id="mtable"></div>
+    <h3>Per-letter accuracy on the hard test set</h3>
+    <div id="mclass"></div>
+    <div class="conf"><img src="models/letters_confusion.png" alt="Confusion matrix of the letter model on the held-out test set with rotation, mirroring and noise" onerror="this.remove()"></div>
+    <h3>Check the model in this browser</h3>
+    <p class="note">Runs this page's own JavaScript network over the bundled dataset to confirm it matches the Python training results.</p>
+    <div class="row"><button id="verify">Run check</button></div>
+    <div id="vout" class="note"></div>
+    <h3>Limits</h3>
+    <ul id="mlimits" class="note"></ul>
+  </section>
+</main>
+
+<script type="module">
+const LOCAL = "./vendor/tasks-vision", CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+const GMODELS = "https://storage.googleapis.com/mediapipe-models/";
+const $ = id => document.getElementById(id);
+if (location.protocol === "file:") $("filewarn").hidden = false;
+let MP, MPBASE = LOCAL;
+try { MP = await import(LOCAL + "/vision_bundle.mjs"); } catch { MPBASE = CDN; MP = await import(CDN + "/vision_bundle.mjs"); }
+const { HandLandmarker, FaceLandmarker, FilesetResolver } = MP;
+
+const video = $("video"), cv = $("overlay"), ctx = cv.getContext("2d");
+const load = k => { try { return JSON.parse(localStorage.getItem(k) || "[]"); } catch { return []; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const getJSON = async u => { try { const r = await fetch(u); return r.ok ? await r.json() : null; } catch { return null; } };
+let hand, face, stream, raf, running = false, lastTs = -1, n = 0, recN = 0, mode = "letters", lastLog = 0, fpsT = 0, fpsN = 0;
+let sentence = [], spell = "", cand = null, held = 0, lock = null, miss = 0, rec = null, mrec = null, smooth = {};
+let faceEmo = "neutral", emotion = "neutral", emoHist = [], emoLog = {}, trail = [[], []], mocap = [], seq = [], moving = false, still = 0, prevW = null;
+let samples = load("asl_samples_v2"), motions = load("asl_motions_v2");
+let LM = null, WM = null, builtin = [];             // letters model, words model, k-NN fallback samples
+const persist = () => { keep("asl_samples_v2", samples); keep("asl_motions_v2", motions); };
+const OPS = { PLUS: "+", MINUS: "-", TIMES: "*", DIVIDE: "/", EQUALS: "=", CLEAR: "C" };
+const WORDS = "the and you are for not have with this that they will there what about when make can like time know take people your good some could other then now look come think also use how our work well want give day hello thanks please help yes no sorry water food home love friend family school today tomorrow name where who why need eat drink".split(" ");
+const PHRASES = ["i need help","how are you","thank you very much","nice to meet you","what is your name","my name is","i love you","good morning","see you tomorrow","please help me","where is the bathroom","i am hungry","i am fine","i do not understand","can you repeat that","happy birthday"];
+const EMOJI = { happy: "😊", sad: "😢", angry: "😠", surprised: "😮", neutral: "😐" };
+const HELP = {
+  letters: "Fingerspell with one hand. Static letters A–Y are built in (J and Z need motion: record them yourself). Lower your hand to finish a word.",
+  words: "Recognises hand-shape words you record. 🤟 I LOVE YOU is built in.",
+  motion: "Move your hand to sign; the capture starts when you move and stops when you hold still.",
+  numbers: "ASL digits 0–10 with one hand are built in; record PLUS / MINUS / TIMES / DIVIDE / EQUALS / CLEAR for operators."
+};
+const setStatus = s => $("status").textContent = s;
+const show = (l, c, p) => { $("cur").textContent = l; $("conf").textContent = Math.round(c * 100) + "%"; $("holdbar").style.width = p * 100 + "%"; };
+
+/* ---------- Features: must match python/asl_features.py exactly ---------- */
+const sorted = hs => hs.slice().sort((a, b) => a[0].x - b[0].x);
+function handVec(l, W, H) {
+  const w = l[0], d = l.map(p => [(p.x - w.x) * W, (p.y - w.y) * H, (p.z - w.z) * W]);
+  const s = Math.max(1e-6, ...d.map(q => Math.hypot(q[0], q[1], q[2])));
+  return d.flatMap(q => [q[0] / s, q[1] / s, q[2] / s]);
+}
+function features(hands) {
+  const W = video.videoWidth || 640, H = video.videoHeight || 480, v = new Array(126).fill(0);
+  sorted(hands).slice(0, 2).forEach((l, k) => handVec(l, W, H).forEach((x, i) => v[k * 63 + i] = x));
+  return v;
+}
+const wrist = hs => { const w = [0, 0, 0, 0]; sorted(hs).slice(0, 2).forEach((l, k) => { w[k * 2] = l[0].x; w[k * 2 + 1] = l[0].y; }); return w; };
+const mainHand = hs => hs.reduce((a, b) => span(b) > span(a) ? b : a);           // the hand closest to the camera
+const span = l => { const xs = l.map(p => p.x), ys = l.map(p => p.y); return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)); };
+const mirror63 = v => v.map((x, i) => i % 3 === 0 ? -x : x);
+
+/* ---------- Neural network inference (weights from python/train_models.py) ---------- */
+function prepare(m) {
+  if (!m || m.type !== "mlp") return m;
+  m.layers.forEach(L => { const r = L.W.length, c = L.b.length, f = new Float64Array(r * c); L.W.forEach((row, i) => row.forEach((x, j) => f[i * c + j] = x)); L.F = f; L.r = r; L.c = c; });
+  return m;
+}
+function mlp(m, x) {
+  let z = Float64Array.from(x, (v, i) => (v - m.mean[i]) / m.scale[i]);
+  m.layers.forEach((L, li) => { const o = new Float64Array(L.c);
+    for (let j = 0; j < L.c; j++) o[j] = L.b[j];
+    for (let i = 0; i < L.r; i++) { const zi = z[i]; if (zi) for (let j = 0, off = i * L.c; j < L.c; j++) o[j] += zi * L.F[off + j]; }
+    if (li < m.layers.length - 1) for (let j = 0; j < L.c; j++) if (o[j] < 0) o[j] = 0;
+    z = o; });
+  const mx = Math.max(...z), e = Array.from(z, v => Math.exp(v - mx)), s = e.reduce((a, b) => a + b);
+  const p = {}; m.labels.forEach((l, i) => p[l] = e[i] / s); return p;
+}
+function knnProbs(pool, v, dim, k = 5) {
+  const near = pool.map(s => { let t = 0; for (let i = 0; i < dim; i++) { const e = s.v[i] - v[i]; t += e * e; } return { l: s.l, d: Math.sqrt(t) }; }).sort((a, b) => a.d - b.d).slice(0, k);
+  const votes = {}; near.forEach(x => votes[x.l] = (votes[x.l] || 0) + 1 / (x.d + .05));
+  const tot = Object.values(votes).reduce((a, b) => a + b, 0); Object.keys(votes).forEach(l => votes[l] /= tot);
+  return { p: votes, d: near[0]?.d ?? 1e9 };
+}
+const best = p => Object.entries(p).sort((a, b) => b[1] - a[1]);
+
+/* ---------- Letters: network + your own recordings ---------- */
+function predictLetter(v) {
+  let p = LM ? mlp(LM, v) : null;
+  const mine = samples.filter(s => /^[A-Z]$/.test(s.l)).map(s => ({ l: s.l, v: s.v.slice(0, 63) }));
+  const pool = LM ? mine : mine.concat(builtin.map(s => ({ l: s.l, v: s.v.slice(0, 63) })));
+  if (pool.length) {
+    const a = knnProbs(pool, v, 63), b = knnProbs(pool, mirror63(v), 63), k = a.d <= b.d ? a : b;
+    if (!p) p = k.p;
+    else { const w = Math.exp(-k.d / .5) * .8, q = {};                         // close recordings get more say
+      new Set([...Object.keys(p), ...Object.keys(k.p)]).forEach(l => q[l] = (1 - w) * (p[l] || 0) + w * (k.p[l] || 0)); p = q; }
+  }
+  return p;
+}
+
+/* ---------- Numbers: ASL digit handshapes (rules, checked against the letter dataset) ---------- */
+function numberRule(v) {
+  const P = i => [v[i * 3], v[i * 3 + 1]], D = (a, b) => Math.hypot(P(a)[0] - P(b)[0], P(a)[1] - P(b)[1]), s = D(0, 9) || 1;
+  const t = [8, 12, 16, 20].map(k => D(4, k) / s);
+  const e = [[8, 6], [12, 10], [16, 14], [20, 18]].map(([a, b], i) => D(0, a) > D(0, b) * 1.1 && t[i] > .3);
+  const out = D(4, 5) / s > .75 && Math.min(...t) > .35, k = e.map(Number).join("");
+  if (t[0] < .4 && t[1] < .5 && t[2] < .6) return "0";
+  if (t[0] < .3 && e[1] && e[2] && e[3]) return "9";
+  if (t[1] < .3 && e[0] && e[2] && e[3]) return "8";
+  if (t[2] < .3 && e[0] && e[1] && e[3]) return "7";
+  if (t[3] < .35 && e[0] && e[1] && e[2]) return "6";
+  if (k === "1000") return out ? null : "1";
+  if (k === "1100") return out ? "3" : "2";
+  if (k === "1111") return out ? "5" : "4";
+  if (k === "0000" && out) return "10";
+  return null;
+}
+function iLoveYou(v) {
+  const P = i => [v[i * 3], v[i * 3 + 1]], D = (a, b) => Math.hypot(P(a)[0] - P(b)[0], P(a)[1] - P(b)[1]), s = D(0, 9) || 1;
+  const e = [[8, 6], [12, 10], [16, 14], [20, 18]].map(([a, b]) => D(0, a) > D(0, b) * 1.1);
+  return e[0] && !e[1] && !e[2] && e[3] && D(4, 5) / s > .7;
+}
+
+/* ---------- Classify one frame ---------- */
+function classify(hands) {
+  const W = video.videoWidth || 640, H = video.videoHeight || 480, h1 = handVec(mainHand(hands), W, H);
+  let p = null;
+  if (mode === "letters") p = predictLetter(h1);
+  else if (mode === "words") {
+    const pool = samples.filter(s => s.l.length > 1 && !OPS[s.l] && !/^\d+$/.test(s.l));
+    if (pool.length) { const k = knnProbs(pool, features(hands), 126); if (k.d < 2.5) p = k.p; }
+    if (!p && iLoveYou(h1)) p = { "I LOVE YOU": .95 };
+  } else if (mode === "numbers") {
+    const pool = samples.filter(s => /^\d+$/.test(s.l) || OPS[s.l]);
+    if (pool.length) { const k = knnProbs(pool, features(hands), 126); if (k.d < 1) p = k.p; }
+    if (!p) { const d = numberRule(h1); if (d) p = { [d]: .9 }; }
+  }
+  if (!p) { smooth = {}; renderTop([]); return null; }
+  Object.keys(smooth).forEach(l => smooth[l] *= .6);                          // exponential smoothing across frames
+  Object.entries(p).forEach(([l, x]) => smooth[l] = (smooth[l] || 0) + .4 * x);
+  const r = best(smooth); renderTop(r.slice(0, 3));
+  return { label: r[0][0], confidence: r[0][1] };
+}
+function renderTop(r) {
+  $("top3").replaceChildren(...r.map(([l, x]) => { const d = document.createElement("div"); d.innerHTML = `<span></span><div class="bar"><i></i></div><span></span>`;
+    d.children[0].textContent = l; d.children[1].firstChild.style.width = x * 100 + "%"; d.children[2].textContent = Math.round(x * 100) + "%"; return d; }));
+}
+
+/* ---------- Motion words ---------- */
+const resample = fr => { const o = []; for (let i = 0; i < 8; i++) { const f = fr[Math.round(i * (fr.length - 1) / 7)]; o.push(...f.v.map(x => x * .5), ...f.w.map((x, j) => (x - fr[0].w[j]) * 4)); } return o.map(x => +x.toFixed(3)); };
+function matchMotion(v) {
+  let p = WM?.type === "mlp" ? mlp(WM, v) : null;
+  const tpl = motions.concat(WM?.type === "templates" ? WM.templates : []);
+  if (tpl.length) {
+    const r = tpl.map(m => ({ l: m.l, d: Math.sqrt(m.v.reduce((s, x, i) => s + (x - v[i]) ** 2, 0) / v.length) })).sort((a, b) => a.d - b.d)[0];
+    const c = Math.max(0, 1 - r.d / .5);
+    if (!p || (motions.some(m => m.l === r.l) && c > .6)) p = { [r.l]: c };
+  }
+  if (!p) return null;
+  const [l, c] = best(p)[0]; return { label: l, confidence: c };
+}
+function motionStep(hands) {
+  if (!hands.length) { if (moving && ++miss > 6) finishMotion(); return show("–", 0, 0); }
+  miss = 0; const f = { v: features(hands), w: wrist(hands) }, sp = prevW ? Math.hypot(f.w[0] - prevW[0], f.w[1] - prevW[1]) : 0; prevW = f.w;
+  if (sp > .012) { if (!moving) { moving = true; seq = []; } still = 0; } else if (moving) still++;
+  if (moving) { seq.push(f); show("~", 0, Math.min(1, seq.length / 30)); if (still >= 6 || seq.length > 90) finishMotion(); } else show("·", 0, 0);
+}
+function finishMotion() {
+  const s = seq.slice(0, Math.max(10, seq.length - still)); moving = false; seq = []; if (s.length < 10) return;
+  const r = matchMotion(resample(s)); if (!r) return setStatus("No motion words available yet. Record some or load a words model.");
+  show(r.label, r.confidence, 1); renderTop([[r.label, r.confidence]]);
+  if (r.confidence >= +$("minc").value) commit(r.label); else setStatus(`Best guess "${r.label}" was below your minimum confidence. Try again.`);
+}
+
+/* ---------- Emotion: face blendshapes + optional hand gestures ---------- */
+function readEmotion(bs) {
+  const g = k => bs.find(c => c.categoryName === k)?.score || 0, a = (x, y) => (g(x) + g(y)) / 2;
+  const smile = a("mouthSmileLeft", "mouthSmileRight"), frown = a("mouthFrownLeft", "mouthFrownRight"), brow = a("browDownLeft", "browDownRight"), wide = a("eyeWideLeft", "eyeWideRight");
+  if (g("jawOpen") > .35 && (g("browInnerUp") > .4 || wide > .3)) return "surprised";
+  if (smile > .45) return "happy"; if (brow > .5) return "angry"; if (frown > .3 || (g("browInnerUp") > .45 && smile < .1)) return "sad"; return "neutral";
+}
+function handEmotion(l) {
+  const d = (a, b) => Math.hypot(l[a].x - l[b].x, l[a].y - l[b].y);
+  const e = [[8, 6], [12, 10], [16, 14], [20, 18]].filter(([t, p]) => d(t, 0) > d(p, 0) * 1.15).length, t = d(4, 17) > d(3, 17) * 1.15;
+  if (e === 0 && t) return l[4].y < l[0].y - .1 ? "happy" : l[4].y > l[0].y + .1 ? "sad" : null;
+  return e === 0 ? "angry" : e === 4 && t ? "surprised" : null;
+}
+
+/* ---------- Text, suggestions, speech ---------- */
+function suggestions() {
+  if (spell) { const p = spell.toLowerCase(), pool = [...new Set([...samples.map(s => s.l.toLowerCase()), ...motions.map(m => m.l.toLowerCase()), ...(WM?.labels || WM?.templates?.map(t => t.l) || []).map(l => l.toLowerCase()), ...WORDS])];
+    return pool.filter(w => w.length > 1 && !OPS[w.toUpperCase()] && !/^\d+$/.test(w) && w.startsWith(p) && w !== p).slice(0, 5); }
+  const s = sentence.map(w => w.replace(/[.!?]$/, "").toLowerCase()), out = new Set();
+  for (let k = Math.min(3, s.length); k >= 1; k--) PHRASES.forEach(p => { const w = p.split(" "); for (let i = 0; i + k < w.length; i++) if (w.slice(i, i + k).join(" ") === s.slice(-k).join(" ")) out.add(w[i + k]); });
+  return [...out].slice(0, 5);
+}
+function render() {
+  const t = sentence.join(" "), out = $("out"); out.textContent = t ? t[0].toUpperCase() + t.slice(1) : "";
+  if (spell) { const u = document.createElement("u"); u.textContent = (t ? " " : "") + spell.toLowerCase(); out.appendChild(u); }
+  $("sugg").innerHTML = ""; suggestions().forEach(w => { const b = document.createElement("button"); b.textContent = w; b.onclick = () => { spell = ""; sentence.push(w); render(); }; $("sugg").appendChild(b); });
+}
+const flush = () => { if (spell) { sentence.push(spell.toLowerCase()); spell = ""; } render(); };
+$("space").onclick = flush;
+$("dot").onclick = () => { flush(); if (sentence.length) sentence[sentence.length - 1] = sentence[sentence.length - 1].replace(/[.!?]?$/, "."); render(); };
+$("back").onclick = () => { if (spell) spell = spell.slice(0, -1); else sentence.pop(); render(); };
+$("clear").onclick = () => { sentence = []; spell = ""; render(); };
+const synth = window.speechSynthesis;
+function say(text, tone) {
+  if (!synth) return setStatus("This browser does not support speech synthesis.");
+  if (!text.trim()) return setStatus("Nothing to speak yet.");
+  synth.cancel(); const u = new SpeechSynthesisUtterance(text), v = synth.getVoices()[+$("voice").value]; if (v) { u.voice = v; u.lang = v.lang; }
+  const t = { happy: [1.2, 1.1], sad: [.8, .85], angry: [.9, 1.15], surprised: [1.4, 1.15] }[tone] || [1, 1]; u.pitch = t[0]; u.rate = +$("rate").value * t[1]; synth.speak(u);
+}
+$("speak").onclick = () => { flush(); say(sentence.join(" "), emotion); };
+$("stopSpeech").onclick = () => synth?.cancel();
+if (synth) { const lv = () => { const s = $("voice"), c = s.value; s.innerHTML = ""; synth.getVoices().forEach((v, i) => s.add(new Option(`${v.name} (${v.lang})`, i))); if (c) s.value = c; }; lv(); synth.onvoiceschanged = lv; }
+
+/* ---------- Calculator: safe parser with negatives and precedence, no eval ---------- */
+let calc = "";
+function compute(s) {
+  const t = s.match(/\d+\.?\d*|\.\d+|[+\-*/]/g) || [], nums = [], ops = []; let expect = true, neg = false;
+  if (!t.length || /[^\d.+\-*/]/.test(s) || s.split(/[+\-*/]/).some(x => (x.match(/\./g) || []).length > 1)) return { error: "That expression isn't complete." };
+  for (const k of t) {
+    if (expect) { if (k === "-") { neg = !neg; continue; } if ("+*/".includes(k)) return { error: "That expression isn't complete." }; nums.push(neg ? -k : +k); neg = false; expect = false; }
+    else { ops.push(k); expect = true; }
+  }
+  if (expect) return { error: "That expression isn't complete." };
+  const a = [nums[0]], o = [];
+  for (let i = 0; i < ops.length; i++) { const v = nums[i + 1];
+    if (ops[i] === "*") a.push(a.pop() * v); else if (ops[i] === "/") { if (v === 0) return { error: "Can't divide by zero." }; a.push(a.pop() / v); } else { o.push(ops[i]); a.push(v); } }
+  let r = a[0]; o.forEach((op, i) => r = op === "+" ? r + a[i + 1] : r - a[i + 1]);
+  return { value: +r.toFixed(10) };
+}
+function press(k) {
+  $("calcmsg").textContent = "";
+  if (k === "C") calc = ""; else if (k === "⌫") calc = calc.slice(0, -1);
+  else if (k === "=") { const r = compute(calc); if (r.error) $("calcmsg").textContent = r.error; else calc = String(r.value); }
+  else calc += k;
+  $("disp").textContent = calc.replace(/\*/g, "×").replace(/\//g, "÷") || "0";
+}
+["7","8","9","/","4","5","6","*","1","2","3","-","0",".","=","+","C","⌫"].forEach(k => { const b = document.createElement("button"); b.textContent = k.replace("*", "×").replace("/", "÷"); b.setAttribute("aria-label", { "/": "divide", "*": "times", "-": "minus", "+": "plus", "C": "clear", "⌫": "delete" }[k] || k); b.onclick = () => press(k); $("keys").appendChild(b); });
+$("speakCalc").onclick = () => say($("disp").textContent.replaceAll("×", " times ").replaceAll("÷", " divided by ").replaceAll("+", " plus ").replace(/(\d|^)-/g, (m, a) => a ? a + " minus " : "minus "), "neutral");
+
+/* ---------- Commit + debounce ---------- */
+function commit(l) { if (mode === "numbers") press(OPS[l] || l); else if (mode === "letters" || /^[A-Z]$/.test(l)) { spell += l; render(); } else { flush(); sentence.push(l.toLowerCase()); render(); } }
+function step(r) {
+  const need = +$("hold").value, min = +$("minc").value;
+  if (!r) { if (++miss > 8) { cand = null; held = 0; lock = null; } if (miss === 30 && spell) flush(); return show("–", 0, 0); }
+  miss = 0; if (r.confidence < min) return show("?", r.confidence, 0);
+  if (r.label !== cand) { cand = r.label; held = 0; }
+  if (lock === r.label) return show(r.label, r.confidence, 1);
+  held++; show(r.label, r.confidence, Math.min(1, held / need)); if (held >= need) { commit(r.label); lock = r.label; }
+}
+
+/* ---------- Teaching ---------- */
+const banner = t => { $("banner").hidden = !t; $("banner").textContent = t || ""; };
+function handleRec(hands) {
+  const left = Math.ceil((rec.start - Date.now()) / 1000);
+  if (left > 0) return banner(`Get ready to sign "${rec.l}": ${left}`); if (!hands.length) return banner("No hand in view"); if (++recN % 3) return;
+  const v = /^[A-Z]$/.test(rec.l) ? [...handVec(mainHand(hands), video.videoWidth || 640, video.videoHeight || 480), ...new Array(63).fill(0)] : features(hands);
+  samples.push({ l: rec.l, v: v.map(x => +x.toFixed(4)) }); banner(`Recording "${rec.l}": ${--rec.left} left, shift slightly`);
+  if (rec.left <= 0) { rec = null; banner(); $("rec").disabled = $("mrec").disabled = false; persist(); renderLib(); }
+}
+function handleMRec(hands) {
+  const left = Math.ceil((mrec.start - Date.now()) / 1000);
+  if (left > 0) return banner(`Get ready to move "${mrec.l}": ${left}`);
+  if (hands.length) mrec.f.push({ v: features(hands), w: wrist(hands) }); banner(`Recording motion "${mrec.l}": go!`);
+  if (Date.now() > mrec.start + 2000) { if (mrec.f.length >= 10) { motions.push({ l: mrec.l, v: resample(mrec.f) }); persist(); renderLib(); } else setStatus("Not enough movement captured. Keep your hand in view and try again."); mrec = null; banner(); $("rec").disabled = $("mrec").disabled = false; }
+}
+function startRec(kind) {
+  const l = $("label").value.trim().toUpperCase(); if (!l) return $("label").focus(); if (!running) return setStatus("Start the camera first.");
+  const start = Date.now() + 3000; if (kind === "s") rec = { l, left: 40, start }; else mrec = { l, start, f: [] };
+  $("rec").disabled = $("mrec").disabled = true;
+}
+$("rec").onclick = () => startRec("s"); $("mrec").onclick = () => startRec("m");
+function renderLib() {
+  const ul = $("lib"); ul.innerHTML = ""; const c = {}; samples.forEach(s => c["s|" + s.l] = (c["s|" + s.l] || 0) + 1); motions.forEach(m => c["m|" + m.l] = (c["m|" + m.l] || 0) + 1);
+  if (!Object.keys(c).length) { const li = document.createElement("li"); li.textContent = "No recordings yet"; ul.append(li); }
+  Object.keys(c).sort().forEach(k => { const [t, l] = k.split("|"), li = document.createElement("li"), b = document.createElement("button"); li.textContent = `${l} ${t === "m" ? "(motion)" : ""} · ${c[k]}`; b.textContent = "×"; b.setAttribute("aria-label", "Delete " + l);
+    b.onclick = () => { if (t === "m") motions = motions.filter(m => m.l !== l); else samples = samples.filter(s => s.l !== l); persist(); renderLib(); render(); }; li.appendChild(b); ul.appendChild(li); });
+}
+const download = (name, data) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" })); a.download = name; a.click(); };
+$("export").onclick = () => download("asl-my-signs.json", { source: "ASL Studio recordings (features v2)", samples, motions });
+$("mocap").onclick = () => mocap.length ? download("motion-capture.json", { note: "x,y,z per landmark, 21 per hand, last 600 frames", emotionSecondsLogged: emoLog, frames: mocap }) : setStatus("Nothing captured yet. Start the camera and show your hands.");
+$("import").onclick = () => $("file").click();
+$("file").onchange = async e => { try { let d = JSON.parse(await e.target.files[0].text()); if (Array.isArray(d)) d = { samples: d, motions: [] };
+  const s = (d.samples || []).filter(s => s.l && s.v?.length === 126), m = (d.motions || []).filter(m => m.l && m.v?.length === 1040);
+  samples = samples.concat(s); motions = motions.concat(m); persist(); renderLib(); setStatus(`Imported ${s.length} hand-shape and ${m.length} motion samples.`); } catch { setStatus("Could not read that file."); } e.target.value = ""; };
+
+/* ---------- Camera + tracking ---------- */
+async function start() {
+  $("start").disabled = true; setStatus("Loading hand and face trackers…");
+  try {
+    const files = await FilesetResolver.forVisionTasks(MPBASE + "/wasm");
+    const mkHand = (path, d) => HandLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: path, delegate: d }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: .5, minTrackingConfidence: .5 });
+    const HP = "models/hand_landmarker.task", HR = GMODELS + "hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+    hand ||= await mkHand(HP, "GPU").catch(() => mkHand(HP, "CPU")).catch(() => mkHand(HR, "CPU"));
+    const mkFace = (path, d) => FaceLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: path, delegate: d }, runningMode: "VIDEO", numFaces: 1, outputFaceBlendshapes: true });
+    const FP = "models/face_landmarker.task", FR = GMODELS + "face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+    try { face ||= await mkFace(FP, "GPU").catch(() => mkFace(FR, "GPU")).catch(() => mkFace(FR, "CPU")); } catch { $("emo").textContent = "Emotion: face model unavailable (needs internet)"; }
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false });
+    video.srcObject = stream; await video.play(); cv.width = video.videoWidth; cv.height = video.videoHeight; running = true; $("stop").disabled = false; setStatus("Camera on. Show your hand to the camera."); loop();
+  } catch (e) { $("start").disabled = false; setStatus(e.name === "NotAllowedError" ? "Camera access was blocked. Allow it in site settings, then try again." : e.name === "NotFoundError" ? "No camera found. Connect a webcam and try again." : "Could not start: " + e.message + " (open the page through start.bat / start.sh at http://localhost:8000)."); }
+}
+function stop() { running = false; cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); ctx.clearRect(0, 0, cv.width, cv.height); $("start").disabled = false; $("stop").disabled = true; setStatus("Camera is off."); show("–", 0, 0); renderTop([]); }
+$("start").onclick = start; $("stop").onclick = stop;
+const BONES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function loop() {
+  if (!running) return;
+  if (video.currentTime !== lastTs) {
+    lastTs = video.currentTime; const now = performance.now(), hands = hand.detectForVideo(video, now).landmarks || [], W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H); ctx.lineWidth = 3; ctx.strokeStyle = "#ffd400"; ctx.fillStyle = "#fff";
+    hands.forEach(lm => { BONES.forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(lm[a].x * W, lm[a].y * H); ctx.lineTo(lm[b].x * W, lm[b].y * H); ctx.stroke(); }); lm.forEach(p => { ctx.beginPath(); ctx.arc(p.x * W, p.y * H, 4, 0, 7); ctx.fill(); }); });
+    [0, 1].forEach(i => { const t = trail[i]; if (hands[i]) { t.push(hands[i][8]); if (t.length > 25) t.shift(); } else t.length = 0;
+      ctx.strokeStyle = "#3ee6ff"; ctx.lineWidth = 4; ctx.beginPath(); t.forEach((p, k) => k ? ctx.lineTo(p.x * W, p.y * H) : ctx.moveTo(p.x * W, p.y * H)); ctx.stroke(); });
+    if (rec) handleRec(hands); else if (mrec) handleMRec(hands); else if (mode === "motion") motionStep(hands); else step(hands.length ? classify(hands) : (smooth = {}, renderTop([]), null));
+    if (face && n % 3 === 0) { const f = face.detectForVideo(video, now + .5); if (f.faceBlendshapes?.length) { emoHist.push(readEmotion(f.faceBlendshapes[0].categories)); if (emoHist.length > 8) emoHist.shift(); const c = {}; emoHist.forEach(e => c[e] = (c[e] || 0) + 1); faceEmo = Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; } }
+    emotion = ($("handemo").checked && hands[0] && handEmotion(hands[0])) || faceEmo; if (face || $("handemo").checked) $("emo").textContent = `Emotion: ${EMOJI[emotion]} ${emotion}`;
+    if (now - lastLog > 1000) { lastLog = now; emoLog[emotion] = (emoLog[emotion] || 0) + 1; $("elog").textContent = "Emotion log (seconds): " + Object.entries(emoLog).map(([k, v]) => `${EMOJI[k]} ${k} ${v}`).join(" · "); }
+    mocap.push({ t: Math.round(now), e: emotion, h: hands.map(l => l.flatMap(p => [+p.x.toFixed(4), +p.y.toFixed(4), +p.z.toFixed(4)])) }); if (mocap.length > 600) mocap.shift();
+    n++; fpsN++; if (now - fpsT > 1000) { $("fps").textContent = fpsN + " fps"; fpsN = 0; fpsT = now; }
+  }
+  raf = requestAnimationFrame(loop);
+}
+
+/* ---------- Modes, settings, keyboard ---------- */
+function setMode(m) { mode = m; lock = cand = null; held = 0; moving = false; seq = []; smooth = {}; renderTop([]); $("modehelp").textContent = HELP[m];
+  document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x.dataset.mode === m)); $("calcPanel").hidden = m !== "numbers"; }
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+$("fs").oninput = e => document.documentElement.style.setProperty("--fs", e.target.value + "rem");
+$("contrast").onclick = e => { const on = document.documentElement.dataset.contrast !== "high"; document.documentElement.dataset.contrast = on ? "high" : ""; e.target.setAttribute("aria-pressed", on); e.target.textContent = "High contrast: " + (on ? "on" : "off"); };
+addEventListener("keydown", e => { if (/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName) || $("tr").hidden) return;
+  if (e.key === " ") { e.preventDefault(); flush(); } else if (e.key === "Backspace") $("back").click(); else if (e.key === "Enter") $("speak").click(); else if (e.key === "Escape") synth?.cancel(); });
+setMode("letters"); renderLib(); render();
+
+/* ---------- Load trained models ---------- */
+const ready = (async () => {
+  LM = prepare(await getJSON("models/letters_model.json")); WM = prepare(await getJSON("models/words_model.json"));
+  if (!LM) builtin = ((await getJSON("data/asl-kaggle.json"))?.samples || []).filter(x => x.l && x.v?.length === 126);
+  setStatus(LM ? `Letter network loaded (${LM.labels.length} letters). Words: ${WM ? (WM.type === "mlp" ? "network, " + WM.labels.length + " words" : WM.templates.length + " example motions") : "none"}. Press Start camera.`
+    : builtin.length ? `Network not found, using ${builtin.length} dataset samples with nearest-neighbour matching.` : "No model or dataset loaded. Start the page with start.bat / start.sh, or record your own signs.");
+  renderModel(); render();
+})();
+
+/* ---------- Model tab ---------- */
+const pct = x => x == null ? "–" : (x * 100).toFixed(1) + "%";
+function renderModel() {
+  const m = LM?.metrics, w = WM?.metrics, st = $("mstats"); st.replaceChildren();
+  const add = (big, small) => { const d = document.createElement("div"), b = document.createElement("b"); b.textContent = big; d.append(b, small); st.append(d); };
+  if (!m) { st.textContent = "No trained letter model found in models/. Run python/train_models.py."; return; }
+  add(pct(m.holdout_perturbed.mlp), "letters, held-out test with rotation, mirroring and noise");
+  add(pct(m.cv5_perturbed_mlp.mean), `5-fold cross-validation (± ${pct(m.cv5_perturbed_mlp.std)})`);
+  add(m.samples + "", `training samples, ${m.classes.length} letters`);
+  add(w?.cv_accuracy ? pct(w.cv_accuracy.mean) : "not measurable", w?.cv_accuracy ? "motion words, cross-validation" : `motion words: ${w?.samples ?? 0} examples, ${w ? Object.keys(w.per_class).length : 0} words`);
+  $("mtable").innerHTML = "<table><thead><tr><th>Test set</th><th>Previous app (k-NN)</th><th>Trained network</th></tr></thead><tbody></tbody></table>";
+  [["Held-out, unchanged", m.holdout_clean], ["Held-out, rotated ±25°, mirrored, noisy", m.holdout_perturbed]].forEach(([t, r]) => {
+    const tr = document.createElement("tr"); [t, pct(r.old_knn), pct(r.mlp)].forEach((x, i) => { const td = document.createElement("td"); td.textContent = x; if (i) td.className = "n"; tr.append(td); }); $("mtable").querySelector("tbody").append(tr); });
+  const pc = Object.entries(m.per_class_perturbed || {}).sort((a, b) => a[1] - b[1]);
+  $("mclass").textContent = pc.map(([l, r]) => `${l} ${pct(r)}`).join("  ·  ");
+  const lim = ["The letter dataset (Kaggle ASL Alphabet) comes from very few signers and one background, so accuracy on a new person in a new room will be lower than these test numbers. Record 40 samples of the letters that trouble you to personalise it, or retrain with your exported recordings.",
+    "J and Z are motion letters and are not in the photo dataset; record them in Motion words mode.",
+    w?.cv_accuracy ? "Motion words are limited to the words in the WLASL subset you processed." : `The bundled word dataset has only ${w?.samples ?? 0} examples (one per word), so word accuracy can't be measured and matching will be weak. Run python/process_wlasl_words.py on the full WLASL download, then train_models.py, to get a real word network.`,
+    "Digits use hand-shape rules, checked against the letters that share a digit's shape (B=4, D=1, F=9, O=0, V=2, W=6).",
+    "Emotion is estimated from facial expression rules and is approximate. This tool does not replace a human interpreter."];
+  $("mlimits").replaceChildren(...lim.map(t => { const li = document.createElement("li"); li.textContent = t; return li; }));
+}
+$("verify").onclick = async () => {
+  await ready; const o = $("vout"); o.textContent = "Running…";
+  const d = (await getJSON("data/asl-kaggle.json"))?.samples?.filter(s => s.v?.length === 126) || [];
+  if (!LM || !d.length) { o.textContent = "Model or dataset missing."; return; }
+  let ok = 0, okM = 0; const exp = { O: "0", D: "1", V: "2", W: "6", F: "9", B: "4" }; let dg = 0, dgT = 0;
+  d.forEach(s => { const v = s.v.slice(0, 63); if (best(mlp(LM, v))[0][0] === s.l) ok++; if (best(mlp(LM, mirror63(v)))[0][0] === s.l) okM++; if (exp[s.l]) { dgT++; if (numberRule(v) === exp[s.l]) dg++; } });
+  o.textContent = `Network in this browser: ${pct(ok / d.length)} of ${d.length} dataset samples, ${pct(okM / d.length)} with the hand mirrored (left hand). These samples were used for training, so this only checks the browser copy matches Python. Digit rules: ${dg}/${dgT} digit-shaped letters read as the right digit.`;
+};
+
+/* ---------- Tabs ---------- */
+const tabs = document.querySelectorAll("[data-tab]");
+tabs.forEach(b => b.onclick = () => { ["tr", "ln", "qz", "md"].forEach(id => $(id).hidden = id !== b.dataset.tab); tabs.forEach(x => x.setAttribute("aria-pressed", x === b)); });
+
+/* ---------- Lesson data: [term, category, emoji/glyph, motion, how to sign] ---------- */
+const LET = "Fist, thumb resting against the side of the index finger.|Flat hand up, fingers together, thumb folded across the palm.|Curve fingers and thumb into a C shape.|Index finger up; other fingers touch the thumb in a circle.|Fingers bent down onto the thumb, like a claw.|Thumb and index touch in a circle; other three fingers up.|Index finger and thumb point sideways, parallel.|Index and middle fingers extended sideways together.|Fist with the pinky up.|Pinky up, then draw a J in the air.|Index up, middle finger out, thumb between them.|Index finger up and thumb out, forming an L.|Thumb tucked under three folded fingers.|Thumb tucked under two folded fingers.|All fingertips meet the thumb, forming an O.|Like K, but pointing downward.|Like G, but pointing downward.|Index and middle fingers crossed.|Fist with the thumb across the front of the fingers.|Fist with the thumb tucked between index and middle.|Index and middle fingers up together.|Index and middle fingers up and spread in a V.|Index, middle and ring fingers up and spread.|Index finger bent like a hook.|Thumb and pinky out, other fingers folded.|Index finger draws a Z in the air.".split("|");
+const NUM = "Fingertips and thumb form an O.|Index finger up.|Index and middle fingers up.|Thumb, index and middle fingers up.|Four fingers up, thumb folded.|Open hand, all five fingers spread.|Thumb touches the pinky; three fingers up.|Thumb touches the ring finger.|Thumb touches the middle finger.|Thumb touches the index finger.|Thumbs-up fist, shaken slightly.".split("|");
+const WRD = `HELLO;👋;wave;Flat hand at the forehead, salute outward.
+THANK YOU;🤚;out;Fingertips at the chin, move the hand forward and down.
+PLEASE;🤚;circle;Flat hand circles on the chest.
+SORRY;✊;circle;Fist circles on the chest.
+YES;✊;nod;Fist nods up and down like a head.
+NO;🤏;tap;Index and middle fingers tap the thumb, like a closing beak.
+HELP;👍;up;Thumbs-up fist rests on a flat palm; lift both up.
+WATER;🖖;tap;W hand taps the chin twice.
+EAT;🤌;tap;Bunched fingertips tap the lips.
+DRINK;🥛;nod;C hand tips toward the mouth like a cup.
+MORE;🤏;tap;Both bunched hands tap their fingertips together.
+STOP;✋;tap;Edge of a flat hand chops onto the other palm.
+LOVE;🫶;tap;Cross both fists over the chest.
+I LOVE YOU;🤟;wave;Thumb, index and pinky extended together.
+FRIEND;🤝;shake;Hook index fingers together, then swap.
+FAMILY;👨‍👩‍👧;circle;F hands circle outward until the pinkies meet.
+GOOD;👍;out;Flat hand moves from the chin down into the other palm.
+BAD;👎;out;Flat hand moves from the chin and flips downward.
+NAME;🏷️;tap;H hands cross and tap twice.
+HOME;🏠;tap;Bunched fingers touch near the mouth, then near the ear.
+WHERE;☝️;shake;Index finger wags side to side.`.split("\n").map(l => l.split(";"));
+const D = [...LET.map((d, i) => [String.fromCharCode(65 + i), "Letter", String.fromCharCode(65 + i), "none", d]), ...NUM.map((d, i) => ["" + i, "Number", "" + i, "none", d]), ...WRD.map(([t, e, m, d]) => [t, "Word", e, m, d])];
+const h = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+const signBox = (d, big) => { const s = h("div", "sign" + (big ? " big" : "")), g = h("span", "m-" + d[3], d[2]); s.setAttribute("aria-hidden", "true"); s.append(g); return s; };
+
+/* ---------- Learn ---------- */
+let cat = "All", known = new Set(load("asl_known"));
+function card(d) {
+  const c = h("article", "card" + (known.has(d[0]) ? " got" : "")), r = h("div", "row"), k = h("button", "", known.has(d[0]) ? "✓ Learned" : "Mark learned"), s = h("button", "", "🔊"), t = h("button", "", "Teach camera");
+  k.onclick = () => { known.has(d[0]) ? known.delete(d[0]) : known.add(d[0]); keep("asl_known", [...known]); renderLearn(); };
+  s.setAttribute("aria-label", "Say " + d[0]); s.onclick = () => say(d[0], "neutral");
+  t.onclick = () => { document.querySelector("[data-tab=tr]").click(); setMode(d[1] === "Letter" && !/[JZ]/.test(d[0]) ? "letters" : d[1] === "Number" ? "numbers" : d[3] === "none" ? "words" : "motion"); $("label").value = d[0]; $("label").focus(); };
+  r.append(k, s, t); c.append(signBox(d), h("small", "", d[1]), h("h3", "", d[0]), h("p", "", d[4]), r); return c;
+}
+function renderLearn() {
+  const q = $("q").value.toLowerCase(), g = $("grid"); g.innerHTML = "";
+  D.filter(d => (cat === "All" || d[1] === cat) && (d[0] + " " + d[4]).toLowerCase().includes(q)).forEach(d => g.append(card(d)));
+  $("prog").textContent = `Learned ${known.size}/${D.length}`; $("pbar").style.width = known.size / D.length * 100 + "%";
+  $("sod").replaceChildren(...[...card(D[Math.floor(Date.now() / 864e5) % D.length]).childNodes]);
+}
+["All", "Letter", "Number", "Word"].forEach(c => { const b = h("button", "", c); b.setAttribute("aria-pressed", c === "All"); b.onclick = () => { cat = c; [...$("chips").children].forEach(x => x.setAttribute("aria-pressed", x === b)); renderLearn(); }; $("chips").append(b); });
+$("q").oninput = renderLearn; renderLearn();
+
+/* ---------- Quiz ---------- */
+let Q, bestScore = +load("asl_best")[0] || 0;
+const pick = (a, n) => a.slice().sort(() => Math.random() - .5).slice(0, n);
+function menu() {
+  const z = $("qbox"); z.replaceChildren(); $("qbar").style.width = 0; $("qstat").textContent = bestScore ? `Best: ${bestScore}/10` : "";
+  const w = h("div", "q"); w.append(h("p", "ask", "Pick a topic: 10 questions, mixed formats"));
+  const o = h("div", "opts"); [["All", "🌟 Everything"], ["Letter", "🔤 Fingerspelling"], ["Number", "🔢 Numbers"], ["Word", "👋 Basic words"]].forEach(([c, t]) => { const b = h("button", "", t); b.onclick = () => begin(c); o.append(b); });
+  w.append(o); z.append(w);
+}
+function begin(c) { const pool = D.filter(d => c === "All" || d[1] === c); Q = { pool, i: 0, s: 0, st: 0, items: pick(pool, 10) }; ask(); }
+function ask() {
+  const z = $("qbox"); z.replaceChildren(); if (Q.i >= Q.items.length) return done();
+  const d = Q.items[Q.i], type = d[1] === "Word" ? Math.random() * 3 | 0 : 1 + (Math.random() * 2 | 0), opts = pick([d, ...pick(D.filter(x => x[1] === d[1] && x !== d), 3)], 4);
+  $("qbar").style.width = Q.i / Q.items.length * 100 + "%"; $("qstat").textContent = `Q${Q.i + 1}/${Q.items.length} · Score ${Q.s} · 🔥 ${Q.st}`;
+  const w = h("div", "q"), fb = h("div", "fb"), nx = h("button", "primary", Q.i + 1 === Q.items.length ? "Finish" : "Next"), o = h("div", "opts");
+  w.append(h("p", "ask", ["What does this animated sign mean?", "Which " + d[1].toLowerCase() + " is signed like this?", "How do you sign this?"][type]));
+  w.append(type === 0 ? signBox(d, 1) : type === 1 ? h("div", "desc", d[4]) : h("div", "big2", d[0]));
+  nx.hidden = true; nx.onclick = () => { Q.i++; ask(); };
+  opts.forEach(x => { const b = h("button", "", type === 2 ? x[4] : x[0]); b.onclick = () => {
+    const good = x === d; [...o.children].forEach((c, i) => { c.disabled = true; if (opts[i] === d) c.classList.add("ok"); }); if (!good) b.classList.add("no");
+    good ? (Q.s++, Q.st++) : Q.st = 0; fb.textContent = good ? ["Correct! 🎉", "Nailed it! ⭐", "Yes! 👏"][Q.st % 3] : `Not quite. ${d[0]}: ${d[4]}`; fb.style.color = good ? "var(--ok)" : "var(--bad)";
+    $("qstat").textContent = `Q${Q.i + 1}/${Q.items.length} · Score ${Q.s} · 🔥 ${Q.st}`; nx.hidden = false; nx.focus(); }; o.append(b); });
+  w.append(o, fb, nx); z.append(w);
+}
+function done() {
+  $("qbar").style.width = "100%"; const p = Q.s / Q.items.length, r = h("div", "res"), a = h("button", "primary", "Play again");
+  if (Q.s > bestScore) { bestScore = Q.s; keep("asl_best", [bestScore]); }
+  a.onclick = menu; r.append(h("div", "em", p >= .9 ? "🏆" : p >= .6 ? "😄" : "💪"), h("h2", "", `You scored ${Q.s}/${Q.items.length}`), h("p", "", p >= .9 ? "Outstanding signing skills!" : p >= .6 ? "Great work, keep practicing!" : "Review the Learn tab and try again."), a);
+  $("qbox").replaceChildren(r); $("qstat").textContent = `Best: ${bestScore}/10`;
+}
+menu();
+
+/* Test hooks (used by tests/run_tests.py; harmless in normal use) */
+window.ASL = { ready, mlp: (v) => mlp(LM, v), predictLetter, numberRule, compute, handVec, get LM() { return LM; } };
+</script>
+</body>
+</html>
